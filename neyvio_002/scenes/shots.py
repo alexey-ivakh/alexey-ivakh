@@ -561,7 +561,9 @@ T_LAND = 16.97
 def trench_phone(t):
     if t < 16.6:  # широкий план — далеко вверху
         u = t - 14.9
-        return (0.6 - 0.2 * u, 3.0, 30.0 - 5.0 * u), (30 + 20 * math.sin(1.4 * u), 12 * math.sin(u), 60 + 18 * u)
+        q = Vector((-0.55, -0.72, 0.42)).to_track_quat('Z', 'Y') @ Euler((R(14 * math.sin(1.6 * u)), R(10 * math.sin(1.1 * u)), R(-15 + 18 * u))).to_quaternion()
+        e = q.to_euler('XYZ')
+        return (0.6 - 0.2 * u, 3.0, 24.0 - 2.4 * u), (math.degrees(e.x), math.degrees(e.y), math.degrees(e.z))
     if t < T_LAND:
         u = (T_LAND - t)
         z = REST_POS[2] + 3.6 * u + 6.0 * u * u
@@ -573,23 +575,23 @@ def trench_phone(t):
 
 def s5_cam(t):
     u = (t - 14.9) / 1.67; e = ease_io(u)
-    eye = (lerp(-8.5, -7.0, e), lerp(-15.0, -12.5, e), lerp(27.5, 23.5, e))
     ph = Vector(trench_phone(t)[0])
-    tgt = Vector((0.5, 4.0, 12.0)).lerp(ph, 0.35)
-    return eye, tgt[:], 24.0, lerp(-7, -3, e)
+    eye = ph + Vector((lerp(-3.4, -2.6, e), lerp(-4.6, -3.9, e), lerp(2.4, 2.0, e)))
+    tgt = ph + Vector((0, 0, -0.35))
+    return eye[:], tgt[:], 30.0, lerp(-6, -2, e)
 
 
 def s6_cam(t):
     u = (t - 16.6) / 1.77; e = ease_io(u)
-    eye = (lerp(1.9, 1.5, e), lerp(-3.4, -2.6, e), lerp(0.62, 0.7, e))
-    tgt = (0.0, 0.1, lerp(0.6, 0.1, ease_io(min(u * 2.2, 1))))
+    eye = (lerp(1.8, 1.4, e), lerp(-3.1, -2.4, e), lerp(1.35, 1.25, e))
+    tgt = (0.0, 0.15, lerp(0.7, 0.05, ease_io(min(u * 2.2, 1))))
     return eye, tgt, 40.0, lerp(-3, 0, e)
 
 
 def s7_cam(t):
     u = (t - 18.4) / 2.93; e = ease_io(u)
     th = R(lerp(8, 38, e)); dist = lerp(2.5, 1.95, e)
-    eye = (math.sin(th) * dist, -math.cos(th) * dist, lerp(0.85, 0.72, e))
+    eye = (math.sin(th) * dist, -math.cos(th) * dist, lerp(1.15, 1.0, e))
     return eye, (0.05, -0.1, 0.05), 45.0, lerp(3, 0, e)
 
 
@@ -643,14 +645,14 @@ EXPO = {'S1': 0.0, 'S2': 0.0, 'S3': 0.3, 'S4': 0.7, 'S5': 1.7, 'S6': 1.0, 'S7': 
 def build_trench(shot):
     world('underwater')
     phone = build_phone(); cam = camera()
-    set_screen(gain=1.3)
+    set_screen(gain=0.45 if shot != 'S5' else 0.9)
     f0, f1 = SHOTS[shot]; f1 += HANDLE
     path = CAMS[shot]
     bake([(phone, lambda t: (trench_phone(t)[0], Euler([R(a) for a in trench_phone(t)[1]]))), (cam, cam_fn(path))], f0, f1)
     lens_driver(cam, path, f0, f1)
-    dof(cam, phone, fstop={'S5': 11.0, 'S6': 3.2, 'S7': 2.8, 'S8': 4.0, 'S9': 4.5}[shot])
+    dof(cam, phone, fstop={'S5': 5.6, 'S6': 3.2, 'S7': 2.8, 'S8': 4.0, 'S9': 4.5}[shot])
     seabed(); trench_walls(); rocks()
-    key = spot_light('KEY', (2.8, -4.2, 7.5), (0, 0.3, 0), energy=650, size_deg=62, blend=1.0, radius=0.9, color=(1.0, 0.95, 0.88))
+    key = spot_light('KEY', (2.8, -4.2, 7.5), (0, 0.3, 0), energy=650, size_deg=62, blend=1.0, radius=0.25, color=(1.0, 0.95, 0.88))
     rim = area_light('RIM', (-2.5, 3.5, 1.4), (0, 0, 0.1), size=2.0, energy=45, color=(0.55, 0.72, 1.0))
     rim.data.use_shadow = False
     moon = add_sun(elev=38, azim=115, strength=0.5 if shot == 'S5' else 0.22); moon.data.color = (0.5, 0.66, 1.0)
