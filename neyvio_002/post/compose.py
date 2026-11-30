@@ -389,7 +389,7 @@ def title_drop(cv, t):
 
 def test_line(cv, f, t):
     """Тонкая граница лабораторного теста на глубине 6 м (z = -60 BU), привязана к 3D-камере."""
-    al = ss(5.2, 5.8, t) * (1 - ss(8.3, 8.46, t))
+    al = ss(6.3, 6.9, t) * (1 - ss(8.3, 8.46, t))
     if al <= 0.01:
         return
     tr = TRACK.get(str(f))
@@ -398,14 +398,14 @@ def test_line(cv, f, t):
     M = np.array(tr['cam'])
     right = M[:3, 0].copy(); right[2] = 0; right /= np.linalg.norm(right) + 1e-9
     fwd = -M[:3, 2].copy(); fwd[2] = 0; fwd /= np.linalg.norm(fwd) + 1e-9
-    c = M[:3, 3] + fwd * 4.0
-    pa = project(f, (c - right * 8 + np.array([0, 0, 0]))[:2].tolist() + [-60.0])
-    pb = project(f, (c + right * 8)[:2].tolist() + [-60.0])
+    c = M[:3, 3] + fwd * 14.0
+    pa = project(f, (c - right * 30)[:2].tolist() + [-60.0])
+    pb = project(f, (c + right * 30)[:2].tolist() + [-60.0])
     if not pa or not pb:
         return
     ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
     (x0, y0), (x1, y1) = pa, pb
-    n = 48
+    n = 260
     for i in range(n):
         if i % 2 == 0:
             ax = x0 + (x1 - x0) * i / n; ay = y0 + (y1 - y0) * i / n
