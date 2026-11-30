@@ -35,21 +35,35 @@ def shot_of(f):
 _cache = {}
 
 
+_CMAP = {}
+FALLBACK = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
+
+
+def has_glyph(font, ch):
+    if font not in _CMAP:
+        from fontTools.ttLib import TTFont
+        _CMAP[font] = set(TTFont(os.path.join(ROOT, 'fonts', font)).getBestCmap().keys())
+    return ord(ch) in _CMAP[font]
+
+
 def text_img(text, font, size, fill=WHITE, tracking=0, shadow=0.55, blur=10, stroke=0):
     key = (text, font, size, fill, tracking, shadow, blur, stroke)
     if key in _cache:
         return _cache[key]
     f = FONT(font, size)
+    fb = ImageFont.truetype(FALLBACK, size)
     chars = list(text)
-    widths = [f.getlength(c) for c in chars]
+    fonts = [f if (c == ' ' or has_glyph(font, c)) else fb for c in chars]
+    widths = [size * 0.3 if c == ' ' else fo.getlength(c) for c, fo in zip(chars, fonts)]
     tw = int(sum(widths) + tracking * (len(chars) - 1)) + 2
     asc, desc = f.getmetrics()
     pad = blur * 3 + 8
     img = Image.new('RGBA', (tw + 2 * pad, asc + desc + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     x = pad
-    for c, w in zip(chars, widths):
-        d.text((x, pad), c, font=f, fill=fill + (255,), stroke_width=stroke, stroke_fill=(0, 0, 0, 160))
+    for c, w, fo in zip(chars, widths, fonts):
+        oy = 0 if fo is f else (f.getmetrics()[0] - fo.getmetrics()[0])
+        d.text((x, pad + oy), c, font=fo, fill=fill + (255,), stroke_width=stroke, stroke_fill=(0, 0, 0, 160))
         x += w + tracking
     if shadow > 0:
         a = img.split()[3].filter(ImageFilter.GaussianBlur(blur))
@@ -285,6 +299,19 @@ def depth_label(cv, t, t_in, t_out, num_text, unit, lines2=(), x=84, y=250, acce
     if al <= 0.01:
         return
     dy = (1 - k) * 40
+    # мягкая подложка под блок (читаемость на светлом экране телефона)
+    hgt = 300 + sum(int(sz * 1.3) for _, _, sz in lines2) + 30
+    pk = ('plate', hgt)
+    if pk not in _cache:
+        m = Image.new('L', (980, hgt + 120), 0)
+        ImageDraw.Draw(m).rounded_rectangle([40, 40, 900, hgt + 60], radius=40, fill=120)
+        m = m.filter(ImageFilter.GaussianBlur(34))
+        pl = Image.new('RGBA', m.size, (2, 10, 22, 0)); pl.putalpha(m)
+        _cache[pk] = pl
+    pl = _cache[pk]
+    if al < 1:
+        pl = pl.copy(); pl.putalpha(pl.split()[3].point(lambda v: int(v * al)))
+    cv.alpha_composite(pl, (int(x - 80), int(y - 70 + dy)))
     big = text_img(num_text, 'Unbounded-900.ttf', 168, WHITE, tracking=-2, shadow=0.6, blur=14)
     paste(cv, big, x, y + dy, al)
     un = text_img(unit, 'Unbounded-700.ttf', 66, WHITE, tracking=6, shadow=0.6, blur=10)
@@ -327,13 +354,13 @@ def draw_overlays(cv, f, t):
         n = count(6, 1000, 10.35, 11.3, t)
         atm = count(1, 100, 12.85, 13.7, t)
         depth_label(cv, t, 10.35, 14.9, fmt_sp(n), 'МЕТРОВ',
-                    [('ДАВЛЕНИЕ ≈ ' + str(atm) + ' АТМОСФЕР', ACCENT, 46)] if t > 12.75 else [])
+                    [('ДАВЛЕНИЕ ≈ ' + str(atm) + ' АТМОСФЕР', ACCENT, 50)] if t > 12.75 else [])
     # ---------- 10 935 метров (S5–S6)
     if 15.2 <= t < 18.4:
         n = count(1000, 10935, 15.25, 16.1, t)
         atm = count(100, 1080, 16.9, 17.6, t)
         depth_label(cv, t, 15.25, 18.4, fmt_sp(n), 'МЕТРОВ',
-                    [('ДАВЛЕНИЕ ≈ ' + fmt_sp(atm) + ' АТМОСФЕР', ACCENT, 46)] if t > 16.8 else [])
+                    [('ДАВЛЕНИЕ ≈ ' + fmt_sp(atm) + ' АТМОСФЕР', ACCENT, 50)] if t > 16.8 else [])
     # ---------- условная визуализация
     if 18.5 <= t < 26.2:
         al = ss(18.5, 18.9, t) * (1 - ss(25.8, 26.2, t))
