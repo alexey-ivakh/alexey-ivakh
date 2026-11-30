@@ -163,6 +163,8 @@ def grade(a, s, f, rng):
     a = lum + (a - lum) * sat
     a = (a - 0.5) * con + 0.5 + lift
     a = a * np.array(tone)
+    hi = np.maximum(a - 0.72, 0)                       # мягкая компрессия светов
+    a = a - hi + 0.28 * (1 - np.exp(-hi / 0.28))
     a = a * VIG
     g = rng.normal(0, 0.011, (H // 2, W // 2, 1)).astype(np.float32)
     g = np.repeat(np.repeat(g, 2, 0), 2, 1)
