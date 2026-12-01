@@ -505,7 +505,7 @@ def main():
     cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
     if a.audio:
         cmd += ['-ss', f'{f0 / FPS:.4f}', '-t', f'{(f1 - f0 + 1) / FPS:.4f}', '-i', a.audio]
-    cmd += ['-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p',
+    cmd += ['-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '17', '-maxrate', '19M', '-bufsize', '38M', '-pix_fmt', 'yuv420p',
             '-r', str(FPS), '-g', '60', '-bf', '2', '-movflags', '+faststart',
             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709']
     if a.audio:

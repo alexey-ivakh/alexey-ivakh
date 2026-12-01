@@ -7,13 +7,13 @@ echo "== streams"
 ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,avg_frame_rate,nb_frames,sample_rate,channels,bit_rate,color_space -show_entries format=duration,size,bit_rate -of default=nw=1 "$V"
 echo "== size MB: $(du -m "$V" | cut -f1)"
 echo "== frame timestamps (CFR check)"
-ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$V" | python3 -c "
+ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$V" | tr -d , | python3 -c "
 import sys
 t=[float(x) for x in sys.stdin.read().split()]
 d=[round(b-a,5) for a,b in zip(t,t[1:])]
 print('frames',len(t),'dt min',min(d),'max',max(d))"
 echo "== loudness (EBU R128, true peak)"
-ffmpeg -nostats -hide_banner -i "$V" -filter_complex ebur128=peak=true -f null - 2>&1 | grep -A12 "Summary" | grep -E "I:|LRA:|Peak:"
+ffmpeg -nostats -hide_banner -i "$V" -filter_complex ebur128=peak=true -f null - 2>&1 | grep -A20 "Summary" | grep -E "I:|LRA:|Peak:"
 echo "== clipping samples (|x|>=0.999)"
 ffmpeg -v error -i "$V" -f f32le -ac 2 -ar 48000 - | python3 -c "
 import sys,numpy as np

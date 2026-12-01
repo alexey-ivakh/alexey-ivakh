@@ -12,6 +12,9 @@ scenes/render_all.sh   рендер всех планов
 scenes/preview.py      контактный лист ключевых кадров
 post/mix.py            сведение звука (только существующие файлы ElevenLabs), −14 LUFS, TP ≤ −1 dBTP
 post/compose.py        сборка видео: переходы, грейдинг, обложка, глубины, субтитры, NEYVIO/Telegram
+post/qc.sh             техконтроль MP4: потоки, CFR, громкость/true peak, клиппинг, кадры на стыках
+post/package.sh        комплект поставки: MP4, обложка (кадр 0), ZIP оригинала + проверка SHA-256, архивы
+REPORT.md              производственный отчёт, фактические проверки, расход кредитов
 words.json             пословные тайминги озвучки (faster-whisper medium, локально)
 audio_src/             исходные файлы ElevenLabs + MANIFEST.md (способ получения, метаданные, SHA-256)
 fonts/                 Unbounded и Manrope (SIL OFL 1.1, @fontsource через npm), латиница+кириллица
@@ -27,6 +30,7 @@ python3 scenes/make_assets.py
 BLENDER_PY=bvenv/bin/python scenes/render_all.sh /path/frames            # ≈15 с/кадр на 4 CPU
 python3 post/mix.py build/mix.wav
 python3 post/compose.py /path/frames build/NEYVIO_002_FINAL.mp4 build/mix.wav
+post/qc.sh build/NEYVIO_002_FINAL.mp4 /tmp/qc && post/package.sh /path/frames
 ```
 Переделка одного плана: `scenes/render_all.sh /path/frames S4`, затем снова `compose.py` (композитинг ≈ 3–5 мин).
 Превью: `render.py S4 out --list 302,400 --pct 30 --taa 4`.
