@@ -654,6 +654,8 @@ def build_trench(shot):
     seabed(); trench_walls(); rocks()
     key = spot_light('KEY', (2.8, -4.2, 7.5), (0, 0.3, 0), energy=650, size_deg=62, blend=1.0, radius=0.25, color=(1.0, 0.95, 0.88))
     rim = area_light('RIM', (-2.5, 3.5, 1.4), (0, 0, 0.1), size=2.0, energy=45, color=(0.55, 0.72, 1.0))
+    rim.data.shape = 'DISK'; rim.data.size = 3.0
+    rim.data.specular_factor = 0.08   # no hard square glare on the glass
     rim.data.use_shadow = False
     moon = add_sun(elev=38, azim=115, strength=0.5 if shot == 'S5' else 0.22); moon.data.color = (0.5, 0.66, 1.0)
     moon.data.use_shadow = False
