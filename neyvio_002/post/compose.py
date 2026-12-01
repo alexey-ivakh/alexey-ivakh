@@ -365,7 +365,12 @@ def draw_overlays(cv, f, t):
     if 18.5 <= t < 26.2:
         al = ss(18.5, 18.9, t) * (1 - ss(25.8, 26.2, t))
         lay = text_img('УСЛОВНАЯ ВИЗУАЛИЗАЦИЯ', 'Manrope-700.ttf', 30, (235, 238, 242), tracking=4, shadow=0.7, blur=6)
-        paste(cv, lay, 88, 262, al * 0.85)
+        tw = lay[0].width - 2 * lay[1]; th = lay[0].height - 2 * lay[1]
+        tag = Image.new('RGBA', cv.size, (0, 0, 0, 0)); td = ImageDraw.Draw(tag)
+        td.rounded_rectangle([88 - 18, 262 - 12, 88 + tw + 18, 262 + th + 12], radius=24,
+                             fill=(8, 12, 18, int(150 * al)))
+        cv.alpha_composite(tag)
+        paste(cv, lay, 88, 262, al * 0.92)
     # ---------- финал: NEYVIO + Telegram
     if t >= 31.3:
         k = ss(31.35, 31.9, t)
