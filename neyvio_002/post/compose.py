@@ -8,6 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = lambda n, s: ImageFont.truetype(os.path.join(ROOT, 'fonts', n), s)
 W, H, FPS = 1080, 1920, 30
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from facts import pressure_display, pressure_atm  # noqa: E402
 NF = 1065
 SHOTS = {'S1': (0, 104), 'S2': (105, 252), 'S3': (253, 301), 'S4': (302, 446), 'S5': (447, 497),
          'S6': (498, 551), 'S7': (552, 640), 'S8': (641, 776), 'S9': (777, 1064)}
@@ -340,6 +342,23 @@ def tg_icon(d=92):
     return im
 
 
+DEPTH_CARDS = [  # (видимость, счёт глубины, появление строки давления — по словам озвучки)
+    dict(t_vis=(10.3, 14.9), t_in=10.35, t_out=14.9, d=(6, 1000), t_count=(10.35, 11.3), t_atm=12.75),
+    dict(t_vis=(15.2, 18.4), t_in=15.25, t_out=18.4, d=(1000, 10935), t_count=(15.25, 16.1), t_atm=16.8),
+]
+
+
+def overlay_values(t):
+    """Числа, которые видны на экране в момент t. Давление — функция показанной глубины."""
+    out = []
+    for c in DEPTH_CARDS:
+        if c['t_vis'][0] <= t < c['t_vis'][1]:
+            n = count(c['d'][0], c['d'][1], c['t_count'][0], c['t_count'][1], t)
+            atm = pressure_display(n) if t > c['t_atm'] else None
+            out.append(dict(depth=n, atm=atm, t_in=c['t_in'], t_out=c['t_out']))
+    return out
+
+
 def draw_overlays(cv, f, t):
     # ---------- обложка: «11 КМ ПОД ВОДОЙ» → буквы падают вслед за телефоном
     if t < 1.4:
@@ -349,18 +368,10 @@ def draw_overlays(cv, f, t):
         depth_label(cv, t, 6.85, 8.46, '6', 'МЕТРОВ',
                     [('IP68 · ЛАБОРАТОРНЫЙ ТЕСТ', WHITE, 40), ('ДО 6 М · ДО 30 МИНУТ', ACCENT, 40)])
         test_line(cv, f, t)
-    # ---------- 1 000 метров (S4)
-    if 10.3 <= t < 14.9:
-        n = count(6, 1000, 10.35, 11.3, t)
-        atm = count(1, 100, 12.85, 13.7, t)
-        depth_label(cv, t, 10.35, 14.9, fmt_sp(n), 'МЕТРОВ',
-                    [('ДАВЛЕНИЕ ≈ ' + str(atm) + ' АТМОСФЕР', ACCENT, 50)] if t > 12.75 else [])
-    # ---------- 10 935 метров (S5–S6)
-    if 15.2 <= t < 18.4:
-        n = count(1000, 10935, 15.25, 16.1, t)
-        atm = count(100, 1080, 16.9, 17.6, t)
-        depth_label(cv, t, 15.25, 18.4, fmt_sp(n), 'МЕТРОВ',
-                    [('ДАВЛЕНИЕ ≈ ' + fmt_sp(atm) + ' АТМОСФЕР', ACCENT, 50)] if t > 16.8 else [])
+    # ---------- глубина и давление: давление выводится только из показанной глубины (post/facts.py)
+    for o in overlay_values(t):
+        lines = [('ДАВЛЕНИЕ ≈ ' + fmt_sp(o['atm']) + ' АТМОСФЕР', ACCENT, 50)] if o['atm'] is not None else []
+        depth_label(cv, t, o['t_in'], o['t_out'], fmt_sp(o['depth']), 'МЕТРОВ', lines)
     # ---------- условная визуализация
     if 18.5 <= t < 26.2:
         al = ss(18.5, 18.9, t) * (1 - ss(25.8, 26.2, t))
