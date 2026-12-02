@@ -1,0 +1,10 @@
+# binaries stay local / on Drive (only final MP4 goes to Drive)
+*.mp4
+*.mp3
+*.wav
+*.jpg
+*.png
+*.otf
+build/
+qa/
+media/
